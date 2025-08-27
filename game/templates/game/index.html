@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>River Crossing Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-200 via-blue-300 to-blue-400 min-h-screen flex flex-col items-center justify-center font-sans">
+
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">🌊 River Crossing Puzzle</h1>
+  <p class="text-gray-700 mb-6">Help the farmer move the Wolf, Goat, and Cabbage safely across the river.</p>
+
+  <!-- Game Area -->
+  <div class="flex justify-between w-4/5 mb-6">
+    <!-- Left Bank -->
+    <div id="left-bank" class="bank w-1/3 min-h-[220px] border-4 border-dashed border-gray-600 bg-green-100 rounded-lg p-4">
+      <img src="/static/game/fisherman.png" class="item w-20 cursor-grab" draggable="true" id="farmer">
+      <img src="/static/game/wolf.png" class="item w-20 cursor-grab" draggable="true" id="wolf">
+      <img src="/static/game/goat.png" class="item w-20 cursor-grab" draggable="true" id="goat">
+      <img src="/static/game/cabbage.png" class="item w-20 cursor-grab" draggable="true" id="cabbage">
+    </div>
+
+    <!-- Boat -->
+    <div id="boat" class="boat w-1/5 min-h-[150px] border-4 border-yellow-600 bg-yellow-200 text-center flex items-center justify-center rounded-lg">
+      🚤 Boat
+    </div>
+
+    <!-- Right Bank -->
+    <div id="right-bank" class="bank w-1/3 min-h-[220px] border-4 border-dashed border-gray-600 bg-green-100 rounded-lg p-4"></div>
+  </div>
+
+  <!-- Controls -->
+  <button onclick="moveBoat()" class="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 transition">
+    Move Boat
+  </button>
+
+  <!-- Status -->
+  <p id="status" class="mt-4 text-lg font-bold text-red-600"></p>
+
+  <!-- Path History -->
+  <div class="mt-6 w-4/5">
+    <h2 class="text-xl font-semibold text-gray-800 mb-2">🛶 Path Tracker</h2>
+    <ul id="path-log" class="list-disc pl-6 text-gray-700 space-y-1 bg-white rounded-lg p-4 shadow"></ul>
+  </div>
+
+  <script>
+    const boat = document.getElementById("boat");
+    let boatSide = "left"; // boat starts left
+    const pathLog = document.getElementById("path-log");
+
+    document.querySelectorAll(".item").forEach(el => {
+      el.addEventListener("dragstart", dragStart);
+    });
+
+    [boat, document.getElementById("left-bank"), document.getElementById("right-bank")].forEach(el => {
+      el.addEventListener("dragover", e => e.preventDefault());
+      el.addEventListener("drop", drop);
+    });
+
+    function dragStart(e) {
+      e.dataTransfer.setData("id", e.target.id);
+    }
+
+    function drop(e) {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("id");
+      const item = document.getElementById(id);
+
+      // RULE: Boat can only take Farmer + one other
+      if (e.currentTarget.id === "boat") {
+        const itemsInBoat = boat.querySelectorAll(".item");
+        if (id !== "farmer" && !document.getElementById("farmer").parentElement.isSameNode(boat)) {
+          alert("Farmer must be in the boat first!");
+          return;
+        }
+        if (itemsInBoat.length >= 2 && !boat.contains(item)) {
+          alert("Boat can carry only 2 items!");
+          return;
+        }
+      }
+
+      // RULE: no duplicate drag
+      if (e.currentTarget.contains(item)) return;
+
+      e.currentTarget.appendChild(item);
+    }
+
+    function moveBoat() {
+      // RULE: Farmer must be in boat to move
+      if (!boat.contains(document.getElementById("farmer"))) {
+        alert("Farmer must be in the boat to move!");
+        return;
+      }
+
+      const targetBank = boatSide === "left" ? document.getElementById("right-bank") : document.getElementById("left-bank");
+      [...boat.querySelectorAll(".item")].forEach(item => targetBank.appendChild(item));
+
+      boatSide = boatSide === "left" ? "right" : "left";
+
+      logPath();
+      checkFailure();
+    }
+
+    function logPath() {
+      const left = Array.from(document.getElementById("left-bank").children).map(x => x.id);
+      const right = Array.from(document.getElementById("right-bank").children).map(x => x.id);
+      const step = `Left: [${left.join(", ")}] | Right: [${right.join(", ")}] | Boat: ${boatSide}`;
+      const li = document.createElement("li");
+      li.textContent = step;
+      pathLog.appendChild(li);
+    }
+
+    function checkFailure() {
+      const left = Array.from(document.getElementById("left-bank").children).map(x => x.id);
+      const right = Array.from(document.getElementById("right-bank").children).map(x => x.id);
+
+      const check = (side) => {
+        if (side.includes("goat") && side.includes("wolf") && !side.includes("farmer")) {
+          document.getElementById("status").innerText = "❌ Wolf ate the Goat!";
+        }
+        if (side.includes("goat") && side.includes("cabbage") && !side.includes("farmer")) {
+          document.getElementById("status").innerText = "❌ Goat ate the Cabbage!";
+        }
+      };
+
+      check(left);
+      check(right);
+
+      if (right.includes("farmer") && right.includes("wolf") && right.includes("goat") && right.includes("cabbage")) {
+        document.getElementById("status").innerText = "✅ You solved it!";
+        setTimeout(() => {
+         window.location.href = "/win/";
+
+        }, 1500);
+      }
+    }
+
+    // log initial state
+    logPath();
+  </script>
+</body>
+</html>
