@@ -1,5 +1,7 @@
 🌊 River Crossing Puzzle – Django Web App
 
+🎮 Play Live Demo Here :
+https://231fa04862.pythonanywhere.com/
 This is a classic River Crossing Puzzle game built with Django.
 The goal is to help the fisherman transport the wolf 🐺, goat 🐐, and cabbage 🥬 across the river without breaking the rules.
 
